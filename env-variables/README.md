@@ -1,6 +1,7 @@
 # Environment variables explained: export, .env files, env, and why sudo drops them
 
 > 🎬 Video: https://youtu.be/2seKeieSLe0 (public from Nov 27, 2026)
+> 📝 Lesson page with a short quiz: https://shellprovenai.github.io/lekcje/env-variables/
 
 Commands from the video, tested in `docker.io/library/debian:13`. Run `setup.sh` first to recreate the demo folder.
 
@@ -101,6 +102,10 @@ child: [db.local]
 $ export DB_HOST=db.local; sudo --preserve-env=DB_HOST printenv DB_HOST
 db.local
 ```
+
+## Practice
+
+Try it yourself, without the video: `practice/start.sh` opens a throwaway container (podman or docker) with the task, `sh /practice/check.sh` tells you when you're done, `practice/solution.md` has the answer. Tested: `practice-test.log` (FAIL before, PASS after the solution).
 
 ## Files
 

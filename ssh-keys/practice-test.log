@@ -1,0 +1,103 @@
+# practice-test.log — 08-ssh-klucze: obraz docker.io/library/debian:13 + pakiety openssh-server openssh-client procps nano, 2026-11-29T03:03:23Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 08: SSH keys from scratch
+-------------------------------------------
+sshd runs in this container. You are root and you have
+no key yet. The account on the server is robot.
+Somebody else's key (old-laptop) is already installed
+for robot. Keep it: that person still needs it.
+(nano is installed. Nothing leaves the container.)
+
+1. Create an ed25519 key in /root/.ssh/id_robot (an
+   empty passphrase is fine here). Add its public key
+   to /home/robot/.ssh/authorized_keys. This should
+   then print robot:
+     ssh -i ~/.ssh/id_robot robot@localhost whoami
+   It won't at first: something on the server side has
+   the wrong permissions. Find it and fix it.
+2. Add an entry named bot to /root/.ssh/config, so that
+   this prints robot, with no other options:
+     ssh bot whoami
+
+Check: sh /practice/check.sh
+Answer: /practice/solution.md
+Start over: sh /practice/setup.sh
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  sshd is running
+FAIL  no ed25519 key pair in /root/.ssh/id_robot
+      ssh-keygen -t ed25519 -f /root/.ssh/id_robot
+PASS  the old-laptop key is still in authorized_keys
+FAIL  your public key is not in authorized_keys
+      append id_robot.pub to that file with >>
+FAIL  other users can write to a file sshd must trust
+      look at: ls -la /home/robot/.ssh
+FAIL  key login as robot fails (Permission denied)
+      key in authorized_keys? permissions fixed?
+FAIL  ssh bot whoami does not print robot
+      Host bot needs HostName, User and IdentityFile
+
+RESULT: FAIL (5 check(s) failed)
+[exit 1]
+
+# solution.md
+$ ssh-keygen -q -t ed25519 -C practice -N '' -f /root/.ssh/id_robot && cat /root/.ssh/id_robot.pub >> /home/robot/.ssh/authorized_keys
+
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  sshd is running
+PASS  /root/.ssh/id_robot is an ed25519 key pair
+PASS  the old-laptop key is still in authorized_keys
+PASS  your public key is in authorized_keys
+FAIL  other users can write to a file sshd must trust
+      look at: ls -la /home/robot/.ssh
+FAIL  key login as robot fails (Permission denied)
+      key in authorized_keys? permissions fixed?
+FAIL  ssh bot whoami does not print robot
+      Host bot needs HostName, User and IdentityFile
+
+RESULT: FAIL (3 check(s) failed)
+[exit 1]
+
+# solution.md
+$ chmod 600 /home/robot/.ssh/authorized_keys && ssh -o BatchMode=yes -i /root/.ssh/id_robot robot@localhost whoami
+robot
+[exit 0]
+
+# solution.md
+$ printf 'Host bot\n    HostName localhost\n    User robot\n    IdentityFile ~/.ssh/id_robot\n' >> /root/.ssh/config && chmod 600 /root/.ssh/config && ssh bot whoami
+robot
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  sshd is running
+PASS  /root/.ssh/id_robot is an ed25519 key pair
+PASS  the old-laptop key is still in authorized_keys
+PASS  your public key is in authorized_keys
+PASS  home, .ssh and authorized_keys: only robot can write
+PASS  key login as robot works
+PASS  ssh bot whoami prints robot
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+PASS  sshd is running
+FAIL  no ed25519 key pair in /root/.ssh/id_robot
+PASS  the old-laptop key is still in authorized_keys
+FAIL  your public key is not in authorized_keys
+FAIL  other users can write to a file sshd must trust
+FAIL  key login as robot fails (Permission denied)
+FAIL  ssh bot whoami does not print robot
+RESULT: FAIL (5 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)

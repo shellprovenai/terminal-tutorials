@@ -1,0 +1,90 @@
+# practice-test.log — 19-zmienne-srodowiska: obraz docker.io/library/debian:13 + pakiety sudo nano, 2026-11-29T02:54:59Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 19: environment variables
+-------------------------------------------
+/usr/local/bin/show-config prints what it gets from its
+environment. Two scripts in /work start it, and both are
+broken. Look first:
+    cat /work/settings.env /work/run.sh /work/admin.sh
+    bash /work/run.sh
+    bash /work/admin.sh
+
+1. run.sh loads settings.env, but show-config prints an
+   empty REGION and LOG_LEVEL. Fix run.sh so the program
+   gets every variable from the file.
+   Don't edit settings.env.
+2. admin.sh starts show-config as the user app, with sudo.
+   Fix it so app gets REGION, but NOT API_TOKEN.
+   Keep both export lines in admin.sh.
+
+(nano is installed: nano /work/run.sh)
+
+Check: sh /practice/check.sh
+Answer: /practice/solution.md
+Start over: sh /practice/setup.sh
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  settings.env is unchanged
+FAIL  run.sh: REGION is empty. source alone doesn't export
+FAIL  run.sh: LOG_LEVEL is empty. Try set -a ... set +a
+PASS  admin.sh still has both export lines
+PASS  admin.sh: the program runs as the user app
+FAIL  admin.sh: REGION is lost. Name it for sudo to keep
+PASS  admin.sh: app doesn't get API_TOKEN
+
+RESULT: FAIL (3 check(s) failed)
+[exit 1]
+
+# solution.md
+$ sed -i 's|^source /work/settings.env$|set -a; source /work/settings.env; set +a|' /work/run.sh
+
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  settings.env is unchanged
+PASS  run.sh: the program gets REGION
+PASS  run.sh: the program gets LOG_LEVEL
+PASS  admin.sh still has both export lines
+PASS  admin.sh: the program runs as the user app
+FAIL  admin.sh: REGION is lost. Name it for sudo to keep
+PASS  admin.sh: app doesn't get API_TOKEN
+
+RESULT: FAIL (1 check(s) failed)
+[exit 1]
+
+# solution.md
+$ sed -i 's|^sudo -u app |sudo -u app --preserve-env=REGION |' /work/admin.sh
+
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  settings.env is unchanged
+PASS  run.sh: the program gets REGION
+PASS  run.sh: the program gets LOG_LEVEL
+PASS  admin.sh still has both export lines
+PASS  admin.sh: the program runs as the user app
+PASS  admin.sh: app gets REGION
+PASS  admin.sh: app doesn't get API_TOKEN
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+PASS  settings.env is unchanged
+FAIL  run.sh: REGION is empty. source alone doesn't export
+FAIL  run.sh: LOG_LEVEL is empty. Try set -a ... set +a
+PASS  admin.sh still has both export lines
+PASS  admin.sh: the program runs as the user app
+FAIL  admin.sh: REGION is lost. Name it for sudo to keep
+PASS  admin.sh: app doesn't get API_TOKEN
+RESULT: FAIL (3 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)
