@@ -1,0 +1,72 @@
+# practice-test.log — 21-git-galezie: obraz docker.io/library/debian:13 + pakiety git, 2026-11-26T07:53:47Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 21: Git branches without fear
+-----------------------------------------------
+/work/site is a small website repository. You're on main.
+Oops: a minute ago you ran `git branch -D dark-mode` by accident.
+That branch had two unmerged commits ("Start dark theme" and
+"Finish dark theme colors") and it is not finished yet.
+
+1. Get the branch dark-mode back, with BOTH of its commits.
+   Don't merge it into main.
+2. Merge feature/contact into main (main has a new commit of its
+   own too). Then delete every branch that is fully merged into
+   main, and only those. Careful: dark-mode must survive the
+   clean-up. Let git tell you what is safe to delete.
+
+Check: sh /practice/check.sh     Answer: /practice/solution.md
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+FAIL  there is no branch dark-mode — find its last commit with git log -g and create the branch there
+FAIL  main does not contain "Add contact page" yet — merge feature/contact
+FAIL  merged branches are still there: feature/contact feature/footer main — delete them with git branch -d
+
+RESULT: FAIL (3 check(s) failed)
+[exit 1]
+
+# solution.md
+$ cd /work/site && git branch dark-mode $(git log -g --format=%h --grep="dark theme colors" -1)
+
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  dark-mode is back with both of its commits, not merged into main
+FAIL  main does not contain "Add contact page" yet — merge feature/contact
+FAIL  merged branches are still there: dark-mode feature/contact feature/footer main — delete them with git branch -d
+
+RESULT: FAIL (2 check(s) failed)
+[exit 1]
+
+# solution.md
+$ cd /work/site && git merge --no-edit feature/contact && git branch -d feature/contact feature/footer
+Merge made by the 'ort' strategy.
+ contact.html | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 contact.html
+Deleted branch feature/contact (was e160714).
+Deleted branch feature/footer (was fa34ff4).
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  dark-mode is back with both of its commits, not merged into main
+PASS  feature/contact is merged into main, and main kept its own work
+PASS  only main and dark-mode are left
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+FAIL  there is no branch dark-mode — find its last commit with git log -g and create the branch there
+FAIL  main does not contain "Add contact page" yet — merge feature/contact
+FAIL  merged branches are still there: feature/contact feature/footer main — delete them with git branch -d
+RESULT: FAIL (3 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)

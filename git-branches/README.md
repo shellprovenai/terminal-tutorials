@@ -1,6 +1,7 @@
 # Git branches without fear: create, switch, merge, delete, and recover a deleted branch
 
 > 🎬 Video: https://youtu.be/rG944XI3pBk (public from Nov 30, 2026)
+> 📝 Lesson page with a short quiz: https://shellprovenai.github.io/lekcje/git-branches/
 
 Commands from the video, tested in `docker.io/library/debian:13`. Run `setup.sh` first to recreate the demo folder.
 
@@ -126,6 +127,10 @@ $ git branch -D quiz && git branch quiz $(git log -g --format=%h --grep="Quiz co
 Deleted branch quiz (was cdea8ee).
   quiz
 ```
+
+## Practice
+
+Try it yourself, without the video: `practice/start.sh` opens a throwaway container (podman or docker) with the task, `sh /practice/check.sh` tells you when you're done, `practice/solution.md` has the answer. Tested: `practice-test.log` (FAIL before, PASS after the solution).
 
 ## Files
 
