@@ -1,6 +1,7 @@
 # .gitignore not working? Untrack files that are already committed (git rm --cached)
 
 > 🎬 Video: https://youtu.be/eFFnLC99j7o (public from Dec 2, 2026)
+> 📝 Lesson page with a short quiz: https://shellprovenai.github.io/lekcje/gitignore-untrack/
 
 Commands from the video, tested in `docker.io/library/debian:13`. Run `setup.sh` first to recreate the demo folder.
 
@@ -109,6 +110,10 @@ $ ls .env && git ls-files .env | wc -l
 .env
 0
 ```
+
+## Practice
+
+Try it yourself, without the video: `practice/start.sh` opens a throwaway container (podman or docker) with the task, `sh /practice/check.sh` tells you when you're done, `practice/solution.md` has the answer. Tested: `practice-test.log` (FAIL before, PASS after the solution).
 
 ## Files
 

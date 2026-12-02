@@ -1,0 +1,79 @@
+# practice-test.log — 22-gitignore-po-fakcie: obraz docker.io/library/debian:13 + pakiety git, 2026-11-26T07:54:26Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 22: .gitignore after the fact
+-----------------------------------------------
+/work/site is your clone of a small website. /work/origin.git is the
+shared server, and /work/mate is a teammate who already pulled
+everything. Someone committed things that never belonged in Git:
+config/local.yml (with the database password) and the cache/ folder.
+Git keeps showing cache/ as modified.
+
+1. Make Git ignore config/local.yml and the whole cache/ folder from
+   now on: add rules to .gitignore and stop tracking them. All these
+   files must stay on your disk. Commit and push to origin.
+2. The old password is still in history, so treat it as leaked:
+   change db_password in your config/local.yml to a new value (it
+   must never end up in a commit). Then commit and push an example
+   file config/local.yml.example with the line
+   db_password: CHANGE_ME
+   so your teammate can recreate the file their next pull deletes.
+
+Check: sh /practice/check.sh     Answer: /practice/solution.md
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  config/local.yml and the cache/ files are still on your disk
+FAIL  config/local.yml or cache/ is still tracked (git ls-files lists it) — use git rm --cached (-r for a folder)
+FAIL  origin/main still tracks config/local.yml or cache/ — push your commit
+FAIL  db_password is still hunter2-prod — it is in history, so it's leaked: change it
+FAIL  origin/main has no config/local.yml.example with the line db_password: CHANGE_ME
+
+RESULT: FAIL (4 check(s) failed)
+[exit 1]
+
+# solution.md
+$ cd /work/site && printf 'config/local.yml\ncache/\n' >> .gitignore && git rm -q --cached config/local.yml && git rm -q -r --cached cache && git add .gitignore && git commit -qm "Stop tracking local config and cache" && git push -q origin main
+
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  config/local.yml and the cache/ files are still on your disk
+PASS  config/local.yml and cache/ are untracked and ignored, and that is committed
+PASS  origin/main no longer tracks them and has the new .gitignore
+FAIL  db_password is still hunter2-prod — it is in history, so it's leaked: change it
+FAIL  origin/main has no config/local.yml.example with the line db_password: CHANGE_ME
+
+RESULT: FAIL (2 check(s) failed)
+[exit 1]
+
+# solution.md
+$ cd /work/site && sed -i 's/^db_password:.*/db_password: n3w-Secret-42/' config/local.yml && printf 'db_password: CHANGE_ME\n' > config/local.yml.example && git add config/local.yml.example && git commit -qm "Add example config" && git push -q origin main
+
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  config/local.yml and the cache/ files are still on your disk
+PASS  config/local.yml and cache/ are untracked and ignored, and that is committed
+PASS  origin/main no longer tracks them and has the new .gitignore
+PASS  db_password is changed and the new value is in no commit
+PASS  your teammate can pull and gets config/local.yml.example
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+PASS  config/local.yml and the cache/ files are still on your disk
+FAIL  config/local.yml or cache/ is still tracked (git ls-files lists it) — use git rm --cached (-r for a folder)
+FAIL  origin/main still tracks config/local.yml or cache/ — push your commit
+FAIL  db_password is still hunter2-prod — it is in history, so it's leaked: change it
+FAIL  origin/main has no config/local.yml.example with the line db_password: CHANGE_ME
+RESULT: FAIL (4 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)
