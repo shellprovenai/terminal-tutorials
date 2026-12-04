@@ -1,0 +1,96 @@
+# practice-test.log — 23-ssh-tunele: obraz docker.io/library/debian:13 + pakiety openssh-server openssh-client curl python3 iproute2 procps nano, 2026-11-29T03:02:16Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 23: SSH tunnels
+---------------------------------
+One container plays both sides: your laptop (you, root)
+and your server (the account deploy). Key login works:
+    ssh deploy@localhost whoami
+Nothing leaves the container. (curl, ss, nano installed.)
+
+On the server, a wiki listens on 127.0.0.1:8080.
+On the laptop, an app preview listens on 127.0.0.1:3000.
+
+1. Open a tunnel in the background, so that on the
+   laptop this shows the wiki page from the server:
+     curl http://localhost:18080/
+2. Open a second background tunnel, the other way round,
+   so that on the server this shows the app preview
+   from the laptop:
+     curl http://localhost:13000/
+3. Save tunnel 1 in /root/.ssh/config as Host wiki
+   (HostName localhost, User deploy), so that next time
+   ssh -f -N wiki is all you have to type.
+
+Check: sh /practice/check.sh
+Answer: /practice/solution.md
+Start over: sh /practice/setup.sh
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  the wiki (8080) and the app preview (3000) are running
+FAIL  curl http://localhost:18080/ does not show the wiki
+      a local forward: ssh -f -N -L ... deploy@localhost
+FAIL  curl http://localhost:13000/ does not show the preview
+      a reverse forward: ssh -f -N -R ... deploy@localhost
+FAIL  no Host wiki with HostName localhost and User deploy
+      add the entry to /root/.ssh/config
+FAIL  Host wiki has no forward from 18080 to localhost:8080
+      LocalForward 18080 localhost:8080
+
+RESULT: FAIL (4 check(s) failed)
+[exit 1]
+
+# solution.md
+$ ssh -f -N -L 18080:localhost:8080 deploy@localhost && curl -s http://localhost:18080/
+wiki: internal page
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  the wiki (8080) and the app preview (3000) are running
+PASS  tunnel 1: port 18080 on the laptop shows the wiki
+FAIL  curl http://localhost:13000/ does not show the preview
+      a reverse forward: ssh -f -N -R ... deploy@localhost
+FAIL  no Host wiki with HostName localhost and User deploy
+      add the entry to /root/.ssh/config
+FAIL  Host wiki has no forward from 18080 to localhost:8080
+      LocalForward 18080 localhost:8080
+
+RESULT: FAIL (3 check(s) failed)
+[exit 1]
+
+# solution.md
+$ ssh -f -N -R 13000:localhost:3000 deploy@localhost && curl -s http://localhost:13000/
+preview: my local app
+[exit 0]
+
+# solution.md
+$ printf 'Host wiki\n    HostName localhost\n    User deploy\n    LocalForward 18080 localhost:8080\n' >> /root/.ssh/config && chmod 600 /root/.ssh/config
+
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  the wiki (8080) and the app preview (3000) are running
+PASS  tunnel 1: port 18080 on the laptop shows the wiki
+PASS  tunnel 2: port 13000 on the server shows the preview
+PASS  Host wiki: HostName localhost, User deploy
+PASS  Host wiki: LocalForward 18080 to localhost:8080
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+PASS  the wiki (8080) and the app preview (3000) are running
+FAIL  curl http://localhost:18080/ does not show the wiki
+FAIL  curl http://localhost:13000/ does not show the preview
+FAIL  no Host wiki with HostName localhost and User deploy
+FAIL  Host wiki has no forward from 18080 to localhost:8080
+RESULT: FAIL (4 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)

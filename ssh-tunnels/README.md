@@ -1,6 +1,7 @@
 # SSH tunnels for your own server: -L, -R and -D, reach a database that only listens on localhost
 
 > 🎬 Video: https://youtu.be/s-pdnRR4V9s (public from Dec 4, 2026)
+> 📝 Lesson page with a short quiz: https://shellprovenai.github.io/lekcje/ssh-tunnels/
 
 Commands from the video, tested in `docker.io/library/debian:13`. Run `setup.sh` first to recreate the demo folder.
 
@@ -102,6 +103,10 @@ State  Recv-Q Send-Q Local Address:Port Peer Address:Port
 LISTEN 0      128        127.0.0.1:9000      0.0.0.0:*   
 LISTEN 0      128            [::1]:9000         [::]:*   
 ```
+
+## Practice
+
+Try it yourself, without the video: `practice/start.sh` opens a throwaway container (podman or docker) with the task, `sh /practice/check.sh` tells you when you're done, `practice/solution.md` has the answer. Tested: `practice-test.log` (FAIL before, PASS after the solution).
 
 ## Files
 
