@@ -1,0 +1,74 @@
+# practice-test.log — 24-wspolny-katalog: obraz docker.io/library/debian:13, 2026-11-26T08:13:56Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 24: a shared folder without 777
+-------------------------------------------------
+kim and leo write the team docs in /work/docs. Both are in the
+group editors, max is not. Right now leo can't change kim's files,
+and new files keep getting their creator's personal group.
+You are root. Don't use 777 or 666, and don't change who owns files.
+
+1. Make /work/docs a real shared folder for the group editors:
+   every folder in it (including /work/docs itself) gets mode 2775,
+   every file gets 664, everything belongs to the group editors.
+   max must not be able to change anything.
+2. kim publishes the daily report with /work/publish.sh (she runs
+   it as herself: sh /work/publish.sh). The report it puts into
+   /work/docs is still not editable by leo, even after part 1.
+   Fix the script so leo can edit the report it publishes.
+   Hint: there are two problems in it.
+
+Check: sh /practice/check.sh     Answer: /practice/solution.md
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  owners unchanged, nothing in /work/docs is writable by everyone
+FAIL  7 item(s) in /work/docs don't belong to the group editors yet (chgrp -R)
+FAIL  kim and leo can't yet edit each other's files and create files with the group editors (or max can write)
+FAIL  the published report has group kim, not editors — mv keeps the file's old group; copy it into the folder (or chgrp it)
+
+RESULT: FAIL (3 check(s) failed)
+[exit 1]
+
+# solution.md
+$ chgrp -R editors /work/docs && find /work/docs -type d -exec chmod 2775 {} + && find /work/docs -type f -exec chmod 664 {} +
+
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  owners unchanged, nothing in /work/docs is writable by everyone
+PASS  all folders 2775, all files 664, everything in the group editors
+PASS  kim and leo edit each other's files, new files get the group editors, max can't change anything
+FAIL  the published report has group kim, not editors — mv keeps the file's old group; copy it into the folder (or chgrp it)
+
+RESULT: FAIL (1 check(s) failed)
+[exit 1]
+
+# solution.md
+$ sed -i -e 's/^umask 022$/umask 002/' -e 's|^mv "$HOME/staging/report.md"|cp "$HOME/staging/report.md"|' /work/publish.sh
+
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  owners unchanged, nothing in /work/docs is writable by everyone
+PASS  all folders 2775, all files 664, everything in the group editors
+PASS  kim and leo edit each other's files, new files get the group editors, max can't change anything
+PASS  the report published by kim belongs to editors (-rw-rw-r--) and leo can edit it
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+PASS  owners unchanged, nothing in /work/docs is writable by everyone
+FAIL  7 item(s) in /work/docs don't belong to the group editors yet (chgrp -R)
+FAIL  kim and leo can't yet edit each other's files and create files with the group editors (or max can write)
+FAIL  the published report has group kim, not editors — mv keeps the file's old group; copy it into the folder (or chgrp it)
+RESULT: FAIL (3 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)
