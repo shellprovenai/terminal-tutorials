@@ -1,0 +1,73 @@
+# practice-test.log — 25-systemd-timery: obraz docker.io/library/debian:13 + pakiety systemd systemd-sysv dbus (systemd), 2026-11-26T08:15:28Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 25: systemd timers
+------------------------------------
+A real systemd runs in this container. There is a cleanup job,
+cleanup.service (it runs /usr/local/bin/cleanup once), but nothing
+starts it yet. And stats.timer already runs stats.service every hour.
+Unit files live in /etc/systemd/system. You are root.
+
+1. Write cleanup.timer so cleanup.service runs every weekday
+   (Monday to Friday) at 18:15. If the machine was off at that
+   time, the job must run once as soon as it's back. Make the timer
+   active now AND after every reboot. Test your schedule with
+   systemd-analyze calendar before you trust it.
+2. Change stats.timer to run every 15 minutes instead of every
+   hour, and make sure systemd really uses the new schedule
+   (check with systemctl list-timers or systemctl show).
+
+Check: sh /practice/check.sh     Answer: /practice/solution.md
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  cleanup.service and stats.service are unchanged
+FAIL  /etc/systemd/system/cleanup.timer does not exist yet
+FAIL  cleanup.timer is neither active nor enabled (enabled: not-found, active: inactive)
+FAIL  /etc/systemd/system/stats.timer still says OnCalendar=hourly
+
+RESULT: FAIL (3 check(s) failed)
+[exit 1]
+
+# solution.md
+$ printf '[Unit]\nDescription=Clean old temporary files on weekdays\n\n[Timer]\nOnCalendar=Mon..Fri 18:15\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n' > /etc/systemd/system/cleanup.timer && systemctl daemon-reload && systemctl enable --now cleanup.timer
+Created symlink '/etc/systemd/system/timers.target.wants/cleanup.timer' → '/etc/systemd/system/cleanup.timer'.
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  cleanup.service and stats.service are unchanged
+PASS  cleanup.timer: Mon..Fri 18:15, Persistent=true, starts cleanup.service
+PASS  cleanup.timer is active now and enabled for every boot
+FAIL  /etc/systemd/system/stats.timer still says OnCalendar=hourly
+
+RESULT: FAIL (1 check(s) failed)
+[exit 1]
+
+# solution.md
+$ sed -i 's|^OnCalendar=.*|OnCalendar=*:0/15|' /etc/systemd/system/stats.timer && systemctl daemon-reload && systemctl restart stats.timer
+
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  cleanup.service and stats.service are unchanged
+PASS  cleanup.timer: Mon..Fri 18:15, Persistent=true, starts cleanup.service
+PASS  cleanup.timer is active now and enabled for every boot
+PASS  stats.timer runs every 15 minutes, and systemd uses the new schedule
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+PASS  cleanup.service and stats.service are unchanged
+FAIL  /etc/systemd/system/cleanup.timer does not exist yet
+FAIL  cleanup.timer is neither active nor enabled (enabled: not-found, active: inactive)
+FAIL  /etc/systemd/system/stats.timer still says OnCalendar=hourly
+RESULT: FAIL (3 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)
