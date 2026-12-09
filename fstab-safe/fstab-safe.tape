@@ -118,10 +118,10 @@ Wait@20s /\$$/
 Sleep 6117ms
 Sleep 19809ms
 Sleep 300ms
-Type `sed -i "s/UUID=1234-dead/UUID=$(blkid -s UUID -o value backup.img)/" fstab.test && findmnt --verify --tab-file fstab.test 2>&1 | head -1`
+Type `sed -i "s/UUID=1234-dead/UUID=$(blkid -s UUID -o value backup.img)/" fstab.test && findmnt --verify --tab-file fstab.test 2>&1 | grep errors`
 Sleep 300ms
 Enter
 Wait@20s /\$$/
-Sleep 1600ms
-Sleep 16033ms
+Sleep 1599ms
+Sleep 22960ms
 Sleep 15143ms

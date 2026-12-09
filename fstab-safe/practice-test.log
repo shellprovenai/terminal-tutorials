@@ -1,0 +1,81 @@
+# practice-test.log — 26-dyski-fstab: obraz docker.io/library/debian:13 + pakiety e2fsprogs, 2026-11-26T08:30:11Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 26: an fstab that won't break the boot
+--------------------------------------------------------
+A colleague prepared /work/fstab.new, the lines to add to the app
+server's /etc/fstab. The "disks" are image files in /work/disks:
+app.img and logs.img. The USB backup disk (/mnt/usb) is plugged in
+only now and then, and right now it isn't. Nothing gets mounted
+here: you fix and check the file, without rebooting anything.
+
+1. Fix the /var/log/app line. Its disk was reformatted yesterday,
+   so the UUID in the file is out of date: take the real one from
+   blkid. Also make sure the line would survive `mount -a`:
+   findmnt --verify doesn't check the spelling of the options,
+   so read them yourself.
+2. Make sure the boot never stops because the USB disk is missing,
+   while it still gets mounted at boot when it IS plugged in.
+   Don't delete or comment out its line, and don't change its UUID.
+   Careful: findmnt --verify will still complain about that line.
+   Work out whether that's a problem.
+
+Check your file:  findmnt --verify --tab-file /work/fstab.new
+Check: sh /practice/check.sh     Answer: /practice/solution.md
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  three entries with six fields each, the /srv/app line unchanged
+FAIL  /var/log/app still has a UUID that no disk has: copy it from blkid -s UUID -o value /work/disks/logs.img
+FAIL  unknown mount option(s): noexce — findmnt --verify lets this through, but mount -a (and the boot) would fail
+FAIL  the boot would still stop and wait for the missing USB disk — add the nofail option to its line
+FAIL  findmnt --verify still reports errors for: /var/log/app 
+
+RESULT: FAIL (4 check(s) failed)
+[exit 1]
+
+# solution.md
+$ sed -i -e "s|^UUID=[^ ]* /var/log/app |UUID=$(blkid -s UUID -o value /work/disks/logs.img) /var/log/app |" -e 's/noexce/noexec/' /work/fstab.new
+
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  three entries with six fields each, the /srv/app line unchanged
+PASS  /var/log/app uses the real UUID of logs.img, findmnt --verify finds it
+PASS  all mount options are spelled right (the one findmnt --verify can't catch)
+FAIL  the boot would still stop and wait for the missing USB disk — add the nofail option to its line
+PASS  findmnt --verify: the only [E] left is the USB disk — expected, findmnt still flags a missing nofail disk
+
+RESULT: FAIL (1 check(s) failed)
+[exit 1]
+
+# solution.md
+$ sed -i '/ \/mnt\/usb /s/ defaults / defaults,nofail /' /work/fstab.new
+
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  three entries with six fields each, the /srv/app line unchanged
+PASS  /var/log/app uses the real UUID of logs.img, findmnt --verify finds it
+PASS  all mount options are spelled right (the one findmnt --verify can't catch)
+PASS  /mnt/usb has nofail: a missing USB disk no longer stops the boot
+PASS  findmnt --verify: the only [E] left is the USB disk — expected, findmnt still flags a missing nofail disk
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+PASS  three entries with six fields each, the /srv/app line unchanged
+FAIL  /var/log/app still has a UUID that no disk has: copy it from blkid -s UUID -o value /work/disks/logs.img
+FAIL  unknown mount option(s): noexce — findmnt --verify lets this through, but mount -a (and the boot) would fail
+FAIL  the boot would still stop and wait for the missing USB disk — add the nofail option to its line
+FAIL  findmnt --verify still reports errors for: /var/log/app 
+RESULT: FAIL (4 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)
