@@ -1,6 +1,7 @@
 # sort, uniq -c, cut and tr: the text toolbox for logs and CSV files (and their traps)
 
 > 🎬 Video: https://youtu.be/HAuhDdRSEKU (public from Dec 11, 2026)
+> 📝 Lesson page with a short quiz: https://shellprovenai.github.io/lekcje/sort-uniq-cut-tr/
 
 Commands from the video, tested in `docker.io/library/debian:13`. Run `setup.sh` first to recreate the demo folder.
 
@@ -155,6 +156,10 @@ $ tr -s ' ' < aligned.txt | cut -d ' ' -f2
 12
 7
 ```
+
+## Practice
+
+Try it yourself, without the video: `practice/start.sh` opens a throwaway container (podman or docker) with the task, `sh /practice/check.sh` tells you when you're done, `practice/solution.md` has the answer. Tested: `practice-test.log` (FAIL before, PASS after the solution).
 
 ## Files
 

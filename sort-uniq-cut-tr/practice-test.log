@@ -1,0 +1,68 @@
+# practice-test.log — 27-sort-uniq-cut-tr: obraz docker.io/library/debian:13, 2026-11-26T08:10:04Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 27: sort, uniq -c, cut and tr
+-----------------------------------------------
+/work/ps.txt is a process list with aligned columns (PID, USER,
+%MEM, COMMAND) and /work/sales.csv is a list of orders
+(id,product,amount). Don't change either file.
+
+1. Write how many processes each user runs to /work/users.txt,
+   in the "count user" format of uniq -c, busiest user first.
+   No header line. Careful: the columns are aligned with
+   several spaces, and the same user is not on neighbouring
+   lines.
+2. Write the 3 orders with the biggest amount to
+   /work/top3.txt, biggest first, as full CSV lines
+   (like 6,laptop,1000). No header line.
+
+Check: sh /practice/check.sh     Answer: /practice/solution.md
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+FAIL  /work/users.txt does not exist yet
+FAIL  /work/top3.txt does not exist yet
+PASS  ps.txt and sales.csv are unchanged
+
+RESULT: FAIL (2 check(s) failed)
+[exit 1]
+
+# solution.md
+$ cd /work && tail -n +2 ps.txt | tr -s ' ' | cut -d ' ' -f3 | sort | uniq -c | sort -rn > users.txt
+
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  users.txt has the right counts, busiest user first
+FAIL  /work/top3.txt does not exist yet
+PASS  ps.txt and sales.csv are unchanged
+
+RESULT: FAIL (1 check(s) failed)
+[exit 1]
+
+# solution.md
+$ cd /work && tail -n +2 sales.csv | sort -t, -k3 -rn | head -3 > top3.txt
+
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  users.txt has the right counts, busiest user first
+PASS  top3.txt has the 3 biggest orders, biggest first
+PASS  ps.txt and sales.csv are unchanged
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+FAIL  /work/users.txt does not exist yet
+FAIL  /work/top3.txt does not exist yet
+PASS  ps.txt and sales.csv are unchanged
+RESULT: FAIL (2 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)
