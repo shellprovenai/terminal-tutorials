@@ -1,0 +1,77 @@
+# practice-test.log — 28-bash-bezpieczne-skrypty: obraz docker.io/library/debian:13 + pakiety shellcheck nano, 2026-11-26T08:11:31Z
+
+# setup
+$ sh /practice/setup.sh
+
+PRACTICE — lesson 28: make an unsafe bash script safe
+----------------------------------------------------
+/work/archive.sh SRC DEST moves every .log file from the folder
+SRC into the folder DEST, then empties SRC/tmp. It works on
+easy names, but it is dangerous. Fix it (nano is installed):
+
+1. The script must STOP with a non-zero exit code, without
+   moving or deleting anything, when:
+   - SRC does not exist (the cd fails),
+   - SRC is an empty string, e.g.  bash archive.sh "" /work/out
+     Careful: cd "" does not fail, it just stays where you are,
+     and "$SRC/tmp/"* would become /tmp/* !
+2. Folder and file names with spaces must work: try
+     bash archive.sh "/work/demo/app logs" "/work/demo/old logs"
+   Both .log files must end up in "old logs", notes.txt stays,
+   and "app logs/tmp" is emptied.
+
+Tip: shellcheck archive.sh points at most of the problems.
+check.sh runs your script on its own test folders (with a fake
+rm that refuses to delete anything outside them).
+
+Check: sh /practice/check.sh     Answer: /practice/solution.md
+Start over: sh /practice/setup.sh
+[exit 0]
+
+# check PRZED rozwiązaniem (oczekiwane FAIL)
+$ sh /practice/check.sh
+FAIL  with a missing SRC the script still exits 0 — the cd failed and it carried on in the wrong folder; add set -euo pipefail at the top
+FAIL  with SRC="" the script tried to delete outside its folder (it tried to delete: /tmp/archive-check.vb6N5V) — protect it with ${1:?} / "${SRC:?}"
+FAIL  with names that contain spaces the result is wrong — quote every variable and loop over *.log, not $(ls) (it tried to delete: logs/tmp/*)
+      script output: /work/archive.sh: line 6: cd: too many arguments|ls: cannot access '*.log': No such file or directory|check.sh: fake rm refused to delete: logs/tmp/*|archived to /tmp/archive-check.vb6N5V/old logs|
+
+RESULT: FAIL (3 check(s) failed)
+[exit 1]
+
+# solution.md
+$ cd /work && sed -i -e '1a set -euo pipefail' -e 's/^SRC=\$1$/SRC=${1:?usage: archive.sh SRC DEST}/' -e 's/^DEST=\$2$/DEST=${2:?usage: archive.sh SRC DEST}/' archive.sh
+
+[exit 0]
+
+# check po CZĘŚCI rozwiązania (oczekiwane FAIL)
+$ sh /practice/check.sh
+PASS  a missing SRC stops the script (exit 1), nothing moved or deleted
+PASS  an empty SRC stops the script (exit 1), nothing moved or deleted
+FAIL  with names that contain spaces the script fails (exit 1) — quote every variable: "$SRC", "$DEST", "$f"; loop over *.log, not $(ls)
+      script output: /work/archive.sh: line 7: cd: too many arguments|
+
+RESULT: FAIL (1 check(s) failed)
+[exit 1]
+
+# solution.md
+$ cd /work && sed -i -e 's/^mkdir -p \$DEST$/mkdir -p "$DEST"/' -e 's/^cd \$SRC$/cd "$SRC"/' -e 's/\$(ls \*\.log)/*.log/' -e 's|mv \$f \$DEST/|mv "$f" "$DEST/"|' -e 's|rm -rf \$SRC/tmp/\*|rm -rf "${SRC:?}"/tmp/*|' archive.sh
+
+[exit 0]
+
+# check PO solution.md (oczekiwane PASS)
+$ sh /practice/check.sh
+PASS  a missing SRC stops the script (exit 1), nothing moved or deleted
+PASS  an empty SRC stops the script (exit 1), nothing moved or deleted
+PASS  names with spaces work: both logs moved to "old logs", notes.txt kept, tmp emptied
+
+RESULT: PASS — well done
+[exit 0]
+
+# start.sh (prawdziwe uruchomienie, wejście: sh /practice/check.sh; exit) — oczekiwane: kontener startuje, RESULT: FAIL
+FAIL  with a missing SRC the script still exits 0 — the cd failed and it carried on in the wrong folder; add set -euo pipefail at the top
+FAIL  with SRC="" the script tried to delete outside its folder (it tried to delete: /tmp/archive-check.jFg9Is) — protect it with ${1:?} / "${SRC:?}"
+FAIL  with names that contain spaces the result is wrong — quote every variable and loop over *.log, not $(ls) (it tried to delete: logs/tmp/*)
+RESULT: FAIL (3 check(s) failed)
+[start.sh: OK]
+
+# WYNIK: OK (setup 0, przed 1, część 1, po 0; pliki: TASK.md, check.sh, setup.sh, solution.md, start.sh)
