@@ -1,6 +1,7 @@
 # Write a USB image with dd and verify it: checksums, pv, and the "wrong device" danger
 
 > 🎬 Video: https://youtu.be/KCcfz59yuko (public from Dec 14, 2026)
+> 📝 Lesson page with a short quiz: https://shellprovenai.github.io/lekcje/dd-verify-image/
 
 Commands from the video, tested in `docker.io/library/debian:13`. Run `setup.sh` first to recreate the demo folder.
 
@@ -92,6 +93,10 @@ $ lsblk -o NAME,SIZE,TYPE | head -2
 NAME     SIZE TYPE
 vda       60G disk
 ```
+
+## Practice
+
+Try it yourself, without the video: `practice/start.sh` opens a throwaway container (podman or docker) with the task, `sh /practice/check.sh` tells you when you're done, `practice/solution.md` has the answer. Tested: `practice-test.log` (FAIL before, PASS after the solution).
 
 ## Files
 
