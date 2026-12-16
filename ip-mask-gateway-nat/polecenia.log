@@ -1,0 +1,232 @@
+# polecenia.log — IP address, subnet mask, gateway and NAT explained in a live Linux lab (2 hosts + a router)
+# obraz: localhost/shellproven-ip-mask-gateway-nat:13 (sha256:c34a2d346c22b08094781e0462ccf4a70f624ecaab964f0e5e27cb9ad8592ea1), Debian 13.7, uruchomiono 2026-11-27T22:58:31Z
+# wersje: ip utility, iproute2-6.15.0, libbpf 1.5.0 | nftables v1.1.3 (Commodore Bullmoose #4) | 0.51
+# pakiety doinstalowane z repozytorium Debiana: iproute2 iputils-ping traceroute nftables tcpdump ipcalc procps
+# katalog roboczy: /lab; każdy rozdział = osobna powłoka (bash --norc), jak w nagraniu
+# '%' = przygotowanie (w filmie ukryte), '$' = polecenie pokazane w filmie
+
+## [02] Meet the lab
+% sh exercise/lab.sh wires
+[exit 0 — OK]
+
+% on router sysctl -q -w net.ipv4.ip_forward=0
+[exit 0 — OK]
+
+$ cat exercise/topology.txt
+hostA                          router                         server
+[eth0]--------------------[lan0]    [wan0]--------------------[eth0]
+192.168.1.10/24   192.168.1.1/24    203.0.113.1/24   203.0.113.20/24
+   <-- LAN 192.168.1.0/24 -->       <-- "internet" 203.0.113.0/24 -->
+[exit 0 — OK]
+
+$ ip netns list
+hostA (id: 0)
+server (id: 2)
+router (id: 1)
+[exit 0 — OK]
+
+$ cat /usr/local/bin/on
+#!/bin/sh
+n=$1; shift
+exec nsenter --net=/run/netns/"$n" "$@"
+[exit 0 — OK]
+
+$ on hostA ip -br link
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+eth0@if3         UP             12:91:52:c1:72:ed <BROADCAST,MULTICAST,UP,LOWER_UP> 
+[exit 0 — OK]
+
+# czas rozdziału: 1.3 s
+
+## [03] An address and a mask
+$ on hostA ip addr add 192.168.1.10/24 dev eth0
+[exit 0 — OK]
+
+$ on hostA ip -br addr show eth0
+eth0@if3         UP             192.168.1.10/24 fe80::1091:52ff:fec1:72ed/64 
+[exit 0 — OK]
+
+$ ipcalc 192.168.1.10/24
+Address:   192.168.1.10         11000000.10101000.00000001. 00001010
+Netmask:   255.255.255.0 = 24   11111111.11111111.11111111. 00000000
+Wildcard:  0.0.0.255            00000000.00000000.00000000. 11111111
+=>
+Network:   192.168.1.0/24       11000000.10101000.00000001. 00000000
+HostMin:   192.168.1.1          11000000.10101000.00000001. 00000001
+HostMax:   192.168.1.254        11000000.10101000.00000001. 11111110
+Broadcast: 192.168.1.255        11000000.10101000.00000001. 11111111
+Hosts/Net: 254                   Class C, Private Internet
+[exit 0 — OK]
+
+$ on hostA ip route
+192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.10 
+[exit 0 — OK]
+
+# czas rozdziału: 1.3 s
+
+## [04] Same network: talk directly
+$ on router ip addr add 192.168.1.1/24 dev lan0
+[exit 0 — OK]
+
+$ on hostA ping -c 2 192.168.1.1
+PING 192.168.1.1 (192.168.1.1) 56(84) bytes of data.
+64 bytes from 192.168.1.1: icmp_seq=1 ttl=64 time=0.031 ms
+64 bytes from 192.168.1.1: icmp_seq=2 ttl=64 time=0.051 ms
+
+--- 192.168.1.1 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1014ms
+rtt min/avg/max/mdev = 0.031/0.041/0.051/0.010 ms
+[exit 0 — OK]
+
+$ on hostA ip neigh
+192.168.1.1 dev eth0 lladdr f2:f2:02:68:4b:26 REACHABLE 
+[exit 0 — OK]
+
+# czas rozdziału: 2.4 s
+
+## [05] Another network needs a gateway
+$ on router ip addr add 203.0.113.1/24 dev wan0 && on server ip addr add 203.0.113.20/24 dev eth0
+[exit 0 — OK]
+
+$ on hostA ping -c 1 203.0.113.20
+ping: connect: Network is unreachable
+[exit 2 — OK (oczekiwany ≠0)]
+
+$ on hostA ip route get 203.0.113.20
+RTNETLINK answers: Network is unreachable
+[exit 2 — OK (oczekiwany ≠0)]
+
+$ on hostA ip route add default via 192.168.1.1
+[exit 0 — OK]
+
+$ on hostA ip route get 203.0.113.20
+203.0.113.20 via 192.168.1.1 dev eth0 src 192.168.1.10 uid 0 
+    cache 
+[exit 0 — OK]
+
+# czas rozdziału: 2.0 s
+
+## [06] The router has to forward
+$ on hostA ping -c 1 -W 1 203.0.113.20
+PING 203.0.113.20 (203.0.113.20) 56(84) bytes of data.
+
+--- 203.0.113.20 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+[exit 1 — OK (oczekiwany ≠0)]
+
+$ on router sysctl net.ipv4.ip_forward
+net.ipv4.ip_forward = 0
+[exit 0 — OK]
+
+$ on router sysctl -w net.ipv4.ip_forward=1
+net.ipv4.ip_forward = 1
+[exit 0 — OK]
+
+# czas rozdziału: 2.2 s
+
+## [07] Where do the replies go?
+$ on hostA ping -c 1 -W 1 203.0.113.20
+PING 203.0.113.20 (203.0.113.20) 56(84) bytes of data.
+
+--- 203.0.113.20 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+[exit 1 — OK (oczekiwany ≠0)]
+
+$ (on server timeout -s KILL 5 tcpdump -lni eth0 -c 1 icmp 2>/dev/null & sleep 0.5; on hostA ping -c1 -W1 203.0.113.20 >/dev/null; wait)
+22:58:43.854280 IP 192.168.1.10 > 203.0.113.20: ICMP echo request, id 155, seq 1, length 64
+[exit 0 — OK]
+
+$ on server ip route
+203.0.113.0/24 dev eth0 proto kernel scope link src 203.0.113.20 
+[exit 0 — OK]
+
+# czas rozdziału: 3.8 s
+
+## [08] NAT: give the packets a public face
+$ on router nft add table ip nat
+[exit 0 — OK]
+
+$ on router nft add chain ip nat postrouting '{ type nat hook postrouting priority srcnat; }'
+[exit 0 — OK]
+
+$ on router nft add rule ip nat postrouting oifname "wan0" masquerade
+[exit 0 — OK]
+
+$ on router nft list ruleset
+table ip nat {
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "wan0" masquerade
+	}
+}
+[exit 0 — OK]
+
+$ (on server timeout -s KILL 5 tcpdump -lni eth0 -c 2 icmp 2>/dev/null & sleep 0.5; on hostA ping -c1 -W1 203.0.113.20 >/dev/null; wait)
+22:58:46.840147 IP 203.0.113.1 > 203.0.113.20: ICMP echo request, id 178, seq 1, length 64
+22:58:46.840161 IP 203.0.113.20 > 203.0.113.1: ICMP echo reply, id 178, seq 1, length 64
+[exit 0 — OK]
+
+$ on hostA ping -c 2 203.0.113.20
+PING 203.0.113.20 (203.0.113.20) 56(84) bytes of data.
+64 bytes from 203.0.113.20: icmp_seq=1 ttl=63 time=0.046 ms
+64 bytes from 203.0.113.20: icmp_seq=2 ttl=63 time=0.069 ms
+
+--- 203.0.113.20 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1028ms
+rtt min/avg/max/mdev = 0.046/0.057/0.069/0.011 ms
+[exit 0 — OK]
+
+$ on hostA traceroute -n -q 1 203.0.113.20
+traceroute to 203.0.113.20 (203.0.113.20), 30 hops max, 60 byte packets
+ 1  192.168.1.1  0.049 ms
+ 2  203.0.113.20  0.025 ms
+[exit 0 — OK]
+
+# czas rozdziału: 3.1 s
+
+## [09] Quick check
+$ on hostA ip route get 192.168.2.5
+192.168.2.5 via 192.168.1.1 dev eth0 src 192.168.1.10 uid 0 
+    cache 
+[exit 0 — OK]
+
+$ on router nft list chain ip nat postrouting
+table ip nat {
+	chain postrouting {
+		type nat hook postrouting priority srcnat; policy accept;
+		oifname "wan0" masquerade
+	}
+}
+[exit 0 — OK]
+
+# czas rozdziału: 1.5 s
+
+## [11] Lab exercise
+$ sh exercise/lab.sh exercise
+
+LAB EXERCISE — lesson 30: IP, mask, gateway, NAT
+------------------------------------------------
+hostA (192.168.1.10/24) should reach the server
+at 203.0.113.20, but the ping fails.
+Two things are wrong. Find and fix both.
+
+Rules: change hostA and the router only.
+       Don't touch the server.
+Tools: on NODE COMMAND, for example:
+       on hostA ip route
+       on router nft list ruleset
+Check:  sh exercise/check.sh
+Answer: exercise/solution.md
+[exit 0 — OK]
+
+$ sh exercise/check.sh
+FAIL  hostA's gateway is '192.168.1.254' — is that the router?
+PASS  the server's routing table is unchanged
+FAIL  hostA cannot ping the server at 203.0.113.20
+
+RESULT: FAIL (2 check(s) failed)
+[exit 1 — OK (oczekiwany ≠0)]
+
+# czas rozdziału: 2.9 s
+
+# PODSUMOWANIE: 35 poleceń, błędów: 0
